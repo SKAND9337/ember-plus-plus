@@ -1,11 +1,11 @@
-spawn-at-startup "emoji-picker"
+spawn-at-startup "emberpp"
 
 binds {
-    Mod+Period { spawn "emoji-picker" "--toggle" "--method=paste"; }
+    Mod+Period { spawn "emberpp" "--toggle" "--method=paste"; }
 }
 
 layer-rule {
-    match namespace="^emoji-picker$"
+    match namespace="^emberpp$"
     geometry-corner-radius 28
     background-effect {
         blur true

@@ -13,7 +13,7 @@ using namespace Qt::StringLiterals;
 namespace {
 int run(bool client)
 {
-    QCoreApplication::setApplicationName(QString::fromLatin1(PICKER_APP_NAME));
+    QCoreApplication::setApplicationName(QString::fromLatin1(PICKER_DATA_NAME));
     QCommandLineParser parser;
     parser.setApplicationDescription(u"Wayland emoji picker"_s);
     parser.addHelpOption();

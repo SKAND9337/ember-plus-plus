@@ -130,7 +130,7 @@ jobs:
           export QMAKE="$(command -v qmake6)"
           linuxdeploy.AppImage \
             --appdir AppDir \
-            --executable AppDir/usr/bin/emoji-picker \
+            --executable AppDir/usr/bin/emberpp \
             --desktop-file AppDir/usr/share/applications/ember-plus-plus.desktop \
             --icon-file AppDir/usr/share/icons/hicolor/512x512/apps/ember-plus-plus.png \
             --plugin qt \

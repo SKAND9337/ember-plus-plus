@@ -1,8 +1,8 @@
 cmake_minimum_required(VERSION 3.20)
 
-project(emoji-picker
+project(emberpp
     VERSION 0.2.0
-    DESCRIPTION "Wayland emoji picker"
+    DESCRIPTION "Ember++ Wayland emoji picker"
     LANGUAGES CXX
 )
 
@@ -16,7 +16,7 @@ find_package(PkgConfig REQUIRED)
 pkg_check_modules(Wayland REQUIRED IMPORTED_TARGET wayland-client)
 qt_standard_project_setup(REQUIRES 6.8)
 
-option(EMOJI_PICKER_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+option(EMBERPP_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
 set(SOURCES
     src/main.cpp
@@ -38,14 +38,17 @@ set(HEADERS
 
 qt_add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 target_include_directories(${PROJECT_NAME} PRIVATE src)
-target_compile_definitions(${PROJECT_NAME} PRIVATE PICKER_APP_NAME="${PROJECT_NAME}")
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    PICKER_APP_NAME="${PROJECT_NAME}"
+    PICKER_DATA_NAME="emoji-picker"
+)
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core Qt6::Gui Qt6::Quick Qt6::Qml Qt6::Network
     LayerShellQt::Interface PkgConfig::Wayland
 )
 
-if(EMOJI_PICKER_SANITIZE)
+if(EMBERPP_SANITIZE)
     target_compile_options(${PROJECT_NAME} PRIVATE
         -fsanitize=address,undefined -fno-omit-frame-pointer
     )
@@ -80,7 +83,7 @@ if(BUILD_TESTING)
     target_include_directories(picker_tests PRIVATE src)
     target_compile_options(picker_tests PRIVATE -Wall -Wextra -Wpedantic)
     target_link_libraries(picker_tests PRIVATE Qt6::Core Qt6::Gui Qt6::Test)
-    if(EMOJI_PICKER_SANITIZE)
+    if(EMBERPP_SANITIZE)
         target_compile_options(picker_tests PRIVATE
             -fsanitize=address,undefined -fno-omit-frame-pointer
         )

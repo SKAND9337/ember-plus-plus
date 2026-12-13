@@ -1,9 +1,11 @@
-pkgname=emoji-picker
+pkgname=emberpp
 pkgver=0.2.0
-pkgrel=7
-pkgdesc="A Wayland emoji picker with an offline catalog"
+pkgrel=1
+pkgdesc="Ember++, a Wayland emoji picker with an offline catalog"
 arch=('x86_64')
 license=('LicenseRef-Unspecified' 'MIT')
+conflicts=('emoji-picker')
+replaces=('emoji-picker')
 depends=('gcc-libs' 'glibc' 'layer-shell-qt' 'noto-fonts-emoji' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'wayland' 'wl-clipboard' 'wtype')
 makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-shadertools')
 

@@ -71,7 +71,7 @@ Picker::Picker(wl_display &display)
     m_view.setResizeMode(QQuickView::SizeViewToRootObject);
 
     auto *layer = LayerShellQt::Window::get(&m_view);
-    layer->setScope(QCoreApplication::applicationName());
+    layer->setScope(QString::fromLatin1(PICKER_APP_NAME));
     layer->setLayer(LayerShellQt::Window::LayerOverlay);
     layer->setAnchors(LayerShellQt::Window::AnchorNone);
     layer->setExclusiveZone(-1);

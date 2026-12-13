@@ -2,9 +2,9 @@
 Type=Application
 Name=Ember++
 Comment=Search and insert emoji
-Exec=emoji-picker --toggle --method=paste
-TryExec=emoji-picker
-Icon=ember-plus-plus.png
+Exec=emberpp --toggle --method=paste
+TryExec=emberpp
+Icon=ember-plus-plus
 Terminal=false
 Categories=Utility;
 Keywords=emoji;emoticon;symbol;

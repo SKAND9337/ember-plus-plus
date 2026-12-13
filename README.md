@@ -1,6 +1,6 @@
 # Ember++
 
-Ember++ is a native Qt Quick emoji picker for Wayland. Its command and Arch package remain `emoji-picker` for easy renaming and existing keybind compatibility. The English Emojibase catalog is built into the executable. The picker hides emoji that the installed Noto Color Emoji font cannot shape as a single glyph.
+Ember++ is a native Qt Quick emoji picker for Wayland. Its command and Arch package are `emberpp`. Existing history and theme files stay under `emoji-picker` so upgrades keep your recents, skin tone, and Noctalia palette. The English Emojibase catalog is built into the executable. The picker hides emoji that the installed Noto Color Emoji font cannot shape as a single glyph.
 
 ## Download a release
 
@@ -19,10 +19,10 @@ sudo pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative 
 cmake --preset release
 cmake --build --preset release
 ctest --test-dir build/release --output-on-failure
-./build/release/emoji-picker --toggle
+./build/release/emberpp --toggle
 ```
 
-Run `(cd packaging/arch && makepkg -si)` from this checkout to build and install the native package. The PKGBUILD uses the local source tree. The `debug` CMake preset enables AddressSanitizer and UndefinedBehaviorSanitizer.
+Run `(cd packaging/arch && makepkg -si)` from this checkout to build and install the native package. The PKGBUILD uses the local source tree and replaces the earlier `emoji-picker` package. The `debug` CMake preset enables AddressSanitizer and UndefinedBehaviorSanitizer.
 
 ## Build on Ubuntu or Fedora
 
@@ -51,7 +51,7 @@ Then configure, build, and run the test suite with the CMake commands above. The
 
 ## Use
 
-Bind `emoji-picker --toggle` to a compositor shortcut. It starts the resident picker as needed. Use `emoji-picker` at session startup to preload it and `emoji-picker --quit` to stop it.
+Bind `emberpp --toggle --method=paste` to a compositor shortcut. It starts the resident picker as needed. Use `emberpp` at session startup to preload it and `emberpp --quit` to stop it.
 
 | Key | Action |
 | --- | --- |
@@ -69,9 +69,9 @@ Click a tile to insert or click a tone swatch to change the preferred skin tone.
 
 Clipboard paste with Ctrl+V is the default. The Umbriel spike confirmed paste in Kitty, VS Code, and Discord. Direct typing produced missing glyphs in VS Code and Discord.
 
-- `emoji-picker --toggle --method=type` tries direct typing and falls back to clipboard paste on a failed start or nonzero exit.
-- `emoji-picker --toggle --method=paste --paste-shortcut=ctrl-shift-v` uses Ctrl+Shift+V. Other shortcut values are `ctrl-v` and `shift-insert`.
-- `emoji-picker --toggle --method=copy` leaves the emoji on the clipboard for manual pasting.
+- `emberpp --toggle --method=type` tries direct typing and falls back to clipboard paste on a failed start or nonzero exit.
+- `emberpp --toggle --method=paste --paste-shortcut=ctrl-shift-v` uses Ctrl+Shift+V. Other shortcut values are `ctrl-v` and `shift-insert`.
+- `emberpp --toggle --method=copy` leaves the emoji on the clipboard for manual pasting.
 
 Options passed to a resident launch set its defaults. Options passed with `--toggle` apply to that opening. Paste replaces the regular clipboard. A zero exit code from `wtype` cannot confirm delivery, so use paste if an app drops or corrupts text. The compositor must expose the virtual keyboard protocol for typing and synthetic paste. Copy only remains available when the clipboard works without it.
 
@@ -79,7 +79,7 @@ Options passed to a resident launch set its defaults. Options passed with `--tog
 
 Merge the examples into the existing compositor config. Replace any existing binding for the same chord and append the command to an existing autostart list where applicable.
 
-- [Umbriel](examples/umbriel.toml) uses the stable `emoji-picker` layer namespace with compositor blur. Add the entries to the matching tables. [Umbriel keybinds and layer rules](https://docs.noctalia.dev/umbriel/keybinds/).
+- [Umbriel](examples/umbriel.toml) uses the stable `emberpp` layer namespace with compositor blur. Add the entries to the matching tables. [Umbriel keybinds and layer rules](https://docs.noctalia.dev/umbriel/keybinds/).
 - [Hyprland](examples/hyprland.lua) uses Lua bindings, startup, and layer rules. [Hyprland layer rules](https://wiki.hypr.land/configuring/core/rules/layer-rules/).
 - [Niri](examples/niri.kdl) includes a layer rule and startup command. Add the bind inside your existing `binds` block. [Niri layer rules](https://niri-wm.github.io/niri/Configuration:-Layer-Rules.html).
 
@@ -92,9 +92,9 @@ The picker draws a palette-tinted glass surface with chromatic dispersion on its
 ## Local performance checks
 
 ```sh
-QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='emoji-picker.timing.info=true' emoji-picker
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='emberpp.timing.info=true' emberpp
 ```
 
-Start that command after stopping any existing resident. Toggle from a keybind and read the time from resident handling to its first submitted frame. Compositor presentation adds its own latency. The same logging rule reports synchronous search update times. With the picker hidden, use `ps -C emoji-picker -o pid,rss,%cpu` for resident RSS and `top -p PID` for interval CPU.
+Start that command after stopping any existing resident. Toggle from a keybind and read the time from resident handling to its first submitted frame. Compositor presentation adds its own latency. The same logging rule reports synchronous search update times. With the picker hidden, use `ps -C emberpp -o pid,rss,%cpu` for resident RSS and `top -p PID` for interval CPU.
 
 The dataset provenance and license are under [data/](data/README.md).
