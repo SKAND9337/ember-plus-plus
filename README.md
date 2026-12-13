@@ -2,7 +2,15 @@
 
 Ember++ is a native Qt Quick emoji picker for Wayland. Its command and Arch package remain `emoji-picker` for easy renaming and existing keybind compatibility. The English Emojibase catalog is built into the executable. The picker hides emoji that the installed Noto Color Emoji font cannot shape as a single glyph.
 
-## Build or package on Arch
+## Download a release
+
+Tagged releases publish an x86_64 AppImage, a binary tarball, and SHA-256 checksums. The AppImage includes the Qt application runtime. Both formats still use the host Wayland session and require `wtype`, `wl-clipboard`, and an emoji font. The tarball also requires the system Qt 6 and LayerShellQt libraries.
+
+Run the AppImage directly after marking it executable. For the tarball, extract it and run `./install.sh`; it installs the command under `~/.local/bin` and the launcher and icon under `~/.local/share`.
+
+The release build runs on Ubuntu 26.04 and is checked on Ubuntu 26.04 and Fedora 45. Older versions may need a source build against their Qt and LayerShellQt packages.
+
+## Build on Arch Linux
 
 From the project directory, install the dependencies and build with the release preset.
 
@@ -15,6 +23,31 @@ ctest --test-dir build/release --output-on-failure
 ```
 
 Run `(cd packaging/arch && makepkg -si)` from this checkout to build and install the native package. The PKGBUILD uses the local source tree. The `debug` CMake preset enables AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Build on Ubuntu or Fedora
+
+Install the build tools and native development libraries, then use the same CMake commands on either distro.
+
+Ubuntu 26.04:
+
+```sh
+sudo apt install build-essential cmake ninja-build pkg-config \
+  liblayershellqtinterface-dev libwayland-dev wayland-protocols \
+  qt6-base-dev qt6-declarative-dev qt6-shadertools-dev qt6-wayland-dev
+sudo apt install wtype wl-clipboard fonts-noto-color-emoji
+```
+
+Fedora 45:
+
+```sh
+sudo dnf install gcc-c++ cmake ninja-build pkgconf-pkg-config \
+  layer-shell-qt-devel wayland-devel wayland-protocols-devel \
+  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
+  qt6-qtwayland-devel
+sudo dnf install wtype wl-clipboard google-noto-color-emoji-fonts
+```
+
+Then configure, build, and run the test suite with the CMake commands above. The release workflow also builds and tests on these Ubuntu and Fedora versions.
 
 ## Use
 

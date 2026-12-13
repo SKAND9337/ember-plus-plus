@@ -1,0 +1,151 @@
+name: Build and release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ubuntu-build:
+    name: Build and test on Ubuntu 26.04
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build and runtime dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            desktop-file-utils \
+            liblayershellqtinterface-dev \
+            libwayland-dev \
+            ninja-build \
+            pkg-config \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            qt6-shadertools-dev \
+            qt6-wayland \
+            qt6-wayland-dev \
+            wayland-protocols \
+            wl-clipboard \
+            wtype
+      - name: Configure, build, and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+
+  fedora-build:
+    name: Build and test on Fedora 45
+    runs-on: ubuntu-26.04
+    container: fedora:45
+    steps:
+      - name: Install Git for checkout
+        run: dnf install -y git
+      - uses: actions/checkout@v4
+      - name: Install build and runtime dependencies
+        run: |
+          dnf install -y \
+            cmake \
+            gcc-c++ \
+            layer-shell-qt-devel \
+            ninja-build \
+            pkgconf-pkg-config \
+            qt6-qtbase-devel \
+            qt6-qtdeclarative-devel \
+            qt6-qtshadertools-devel \
+            qt6-qtwayland-devel \
+            wayland-devel \
+            wayland-protocols-devel \
+            wl-clipboard \
+            wtype
+      - name: Configure, build, and test
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+
+  release:
+    name: Package AppImage and tarball
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [ubuntu-build, fedora-build]
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            cmake \
+            liblayershellqtinterface-dev \
+            libwayland-dev \
+            ninja-build \
+            pkg-config \
+            qt6-base-dev \
+            qt6-declarative-dev \
+            qt6-shadertools-dev \
+            qt6-wayland \
+            qt6-wayland-dev \
+            wayland-protocols
+      - name: Build and run tests
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_INSTALL_PREFIX=/usr
+          cmake --build build --parallel
+          QT_QPA_PLATFORM=offscreen ctest --test-dir build --output-on-failure
+      - name: Stage install tree
+        run: |
+          DESTDIR="$GITHUB_WORKSPACE/AppDir" cmake --install build
+          install -m 0755 packaging/release/install.sh AppDir/install.sh
+      - name: Package portable tarball
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          tar --sort=name \
+            --mtime="@$(git log -1 --format=%ct)" \
+            --owner=0 --group=0 --numeric-owner \
+            -C AppDir -cf - . | gzip -n > "ember-plus-plus-${VERSION}-linux-x86_64.tar.gz"
+      - name: Build AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+          QML_SOURCES_PATHS: ${{ github.workspace }}/qml
+        run: |
+          curl --fail --location --silent --show-error \
+            https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage \
+            --output "$RUNNER_TEMP/linuxdeploy.AppImage"
+          curl --fail --location --silent --show-error \
+            https://github.com/linuxdeploy/linuxdeploy-plugin-qt/releases/download/continuous/linuxdeploy-plugin-qt-x86_64.AppImage \
+            --output "$RUNNER_TEMP/linuxdeploy-plugin-qt.AppImage"
+          chmod +x "$RUNNER_TEMP"/*.AppImage
+          export PATH="$RUNNER_TEMP:$PATH"
+          export QMAKE="$(command -v qmake6)"
+          linuxdeploy.AppImage \
+            --appdir AppDir \
+            --executable AppDir/usr/bin/emoji-picker \
+            --desktop-file AppDir/usr/share/applications/ember-plus-plus.desktop \
+            --icon-file AppDir/usr/share/icons/hicolor/512x512/apps/ember-plus-plus.png \
+            --plugin qt \
+            --output appimage
+          mapfile -t images < <(find . -maxdepth 1 -type f -name '*.AppImage' -print)
+          test "${#images[@]}" -eq 1
+          VERSION="${GITHUB_REF_NAME#v}"
+          mv "${images[0]}" "ember-plus-plus-${VERSION}-linux-x86_64.AppImage"
+      - name: Generate checksums
+        run: sha256sum ember-plus-plus-*.AppImage ember-plus-plus-*.tar.gz > SHA256SUMS
+      - name: Publish GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ember-plus-plus-*.AppImage
+            ember-plus-plus-*.tar.gz
+            SHA256SUMS
