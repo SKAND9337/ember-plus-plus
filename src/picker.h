@@ -23,7 +23,11 @@ class Picker : public QObject {
     QML_UNCREATABLE("The resident process owns the picker.")
     Q_PROPERTY(QAbstractItemModel *emojis READ emojis CONSTANT)
     Q_PROPERTY(int tone READ tone WRITE setTone NOTIFY toneChanged)
+    Q_PROPERTY(int gridColumns READ gridColumns WRITE setGridColumns NOTIFY gridColumnsChanged)
+    Q_PROPERTY(int minGridColumns READ minGridColumns CONSTANT)
+    Q_PROPERTY(int maxGridColumns READ maxGridColumns CONSTANT)
     Q_PROPERTY(int selectionCount READ selectionCount NOTIFY selectionChanged)
+    Q_PROPERTY(QStringList selectionGlyphs READ selectionGlyphs NOTIFY selectionChanged)
     Q_PROPERTY(QVariantMap colors READ colors NOTIFY colorsChanged)
 
 public:
@@ -33,7 +37,12 @@ public:
     QAbstractItemModel *emojis() { return &m_filter; }
     int tone() const { return m_history.tone(); }
     void setTone(int value);
+    int gridColumns() const { return m_history.gridColumns(); }
+    int minGridColumns() const { return History::minGridColumns; }
+    int maxGridColumns() const { return History::maxGridColumns; }
+    void setGridColumns(int value);
     int selectionCount() const { return int(m_selection.size()); }
+    QStringList selectionGlyphs() const;
     QVariantMap colors() const { return m_theme.colors(); }
 
     Q_INVOKABLE void hide();
@@ -45,6 +54,7 @@ public:
 signals:
     void opening();
     void toneChanged();
+    void gridColumnsChanged();
     void selectionChanged();
     void colorsChanged();
 

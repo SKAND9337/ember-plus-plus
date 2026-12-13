@@ -25,6 +25,7 @@ void History::load()
     m_counts.clear();
     m_ranks.clear();
     m_tone = 0;
+    m_gridColumns = defaultGridColumns;
     QFile file(m_path);
     if (!QFileInfo(m_path).isFile() || !file.open(QIODevice::ReadOnly))
         return;
@@ -35,6 +36,7 @@ void History::load()
     if (root.value(u"version"_s).toInt() != 1)
         return;
     setTone(root.value(u"tone"_s).toInt(-1));
+    setGridColumns(root.value(u"gridColumns"_s).toInt(defaultGridColumns));
 
     const auto entries = root.value(u"entries"_s).toArray();
     if (entries.size() > maxEntries)
@@ -60,7 +62,12 @@ bool History::save() const
     QJsonArray entries;
     for (const auto &id : m_recent)
         entries.append(QJsonObject{{u"id"_s, id}, {u"count"_s, m_counts.value(id)}});
-    const QJsonObject root{{u"version"_s, 1}, {u"tone"_s, m_tone}, {u"entries"_s, entries}};
+    const QJsonObject root{
+        {u"version"_s, 1},
+        {u"tone"_s, m_tone},
+        {u"gridColumns"_s, m_gridColumns},
+        {u"entries"_s, entries},
+    };
 
     QSaveFile file(m_path);
     if (!file.open(QIODevice::WriteOnly))
@@ -96,6 +103,14 @@ bool History::setTone(int value)
     if (value < 0 || value > maxTone || value == m_tone)
         return false;
     m_tone = value;
+    return true;
+}
+
+bool History::setGridColumns(int value)
+{
+    if (value < minGridColumns || value > maxGridColumns || value == m_gridColumns)
+        return false;
+    m_gridColumns = value;
     return true;
 }
 

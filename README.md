@@ -59,13 +59,15 @@ Bind `emberpp --toggle --method=paste` to a compositor shortcut. It starts the r
 | --- | --- |
 | Typing | Search the emoji catalog |
 | Arrows | Move through results |
-| F2 | Cycle skin tones |
+| F2 | Open the skin tone dropdown. Use arrows and Enter to choose, or Esc to dismiss. |
 | Enter | Insert the current emoji or the queued batch |
 | Shift+Enter / Shift+click | Add to the batch, up to 32 emoji |
 | Ctrl+C | Copy the selected emoji or queued batch |
 | Esc | Close |
 
-Click a tile to insert or click a tone swatch to change the preferred skin tone. Queued emoji preserve the tone they had when added. Recent and frequently used emoji appear first when the search is empty. History includes copy-only selections. The tone and history are stored in `${XDG_STATE_HOME:-$HOME/.local/state}/emoji-picker/history.json`.
+Click a tile to insert or use the dropdown next to the search field to change the preferred skin tone. Queued emoji preserve the tone they had when added. Click the queue count in the search field to clear the batch. Recent and frequently used emoji appear first when the search is empty. History includes copy-only selections. The tone and history are stored in `${XDG_STATE_HOME:-$HOME/.local/state}/emoji-picker/history.json`.
+
+Use **−** and **+** in the footer to resize the emoji tiles. Sizes range from 10 columns at the smallest to 5 at the largest. The picker remembers the size across restarts.
 
 ### Insertion
 
@@ -81,15 +83,17 @@ Options passed to a resident launch set its defaults. Options passed with `--tog
 
 Merge the examples into the existing compositor config. Replace any existing binding for the same chord and append the command to an existing autostart list where applicable.
 
-- [Umbriel](examples/umbriel.toml) uses the stable `emberpp` layer namespace with compositor blur. Add the entries to the matching tables. [Umbriel keybinds and layer rules](https://docs.noctalia.dev/umbriel/keybinds/).
+- [Umbriel](examples/umbriel.toml) uses the `emberpp` layer namespace. Its rule uses live blur for the windows behind the picker and an alpha cutoff of `0.4` to mask the transparent corners. The glass interior has an alpha of about `0.48`, so a cutoff of `1.0` skips it. [Umbriel layer rules](https://docs.noctalia.dev/umbriel/layer-rules/).
 - [Hyprland](examples/hyprland.lua) uses Lua bindings, startup, and layer rules. [Hyprland layer rules](https://wiki.hypr.land/configuring/core/rules/layer-rules/).
 - [Niri](examples/niri.kdl) includes a layer rule and startup command. Add the bind inside your existing `binds` block. [Niri layer rules](https://niri-wm.github.io/niri/Configuration:-Layer-Rules.html).
 
 ## Noctalia v5
 
-Copy [the template](examples/noctalia-theme.json) to `${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/emoji-picker.json`. Copy [the user template entry](examples/noctalia.toml) to a TOML file under that same Noctalia config directory, such as `emoji-picker.toml`. Noctalia renders its dark palette roles into `~/.config/emoji-picker/theme.json` by default. The glass uses primary, secondary, and tertiary colors from Noctalia. Primary marks search and selection, and tertiary marks tone and batch controls. The resident reloads the rendered file after updates or atomic replacement and uses its built-in colors if the file is missing or invalid. [Noctalia template reference](https://docs.noctalia.dev/noctalia/theming/templates/).
+Copy [the template](examples/noctalia-theme.json) to `${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/emoji-picker.json`. Copy [the user template entry](examples/noctalia.toml) to a TOML file under that same Noctalia config directory, such as `emoji-picker.toml`. Noctalia renders its dark palette roles into `~/.config/emoji-picker/theme.json` by default. The resident reloads the rendered file after updates or atomic replacement and uses its built-in colors if the file is missing or invalid. Themes without `hover` and `onHover` use the tertiary container and its matching foreground for hover. [Noctalia template reference](https://docs.noctalia.dev/noctalia/theming/templates/).
 
-The picker draws a palette-tinted glass surface with chromatic dispersion on its curved rim. Desktop blur is supplied by the compositor. Qt Quick's software backend uses a static tinted gradient. Visual references are [Liquid Glass Music Player](https://liquidglassdesign.com/gallery/liquid-glass-music-player) and [Vitro](https://github.com/itshedimisawi/vitro).
+The applied skin tone and queued emoji use the primary container. The search field and the result under the arrow key cursor use a secondary focus ring. A focused result uses the secondary container unless it is already queued, in which case the ring sits over its primary container. Only controls without a focus or chosen state show the hover color. [Noctalia state color guidelines](https://github.com/noctalia-dev/noctalia/blob/main/CONTRIBUTING.md#state-colors).
+
+The picker draws its glass from the surface and tertiary palette roles, with chromatic dispersion on its curved rim. Desktop blur is supplied by the compositor. Qt Quick's software backend uses a static tinted gradient. Visual references are [Liquid Glass Music Player](https://liquidglassdesign.com/gallery/liquid-glass-music-player) and [Vitro](https://github.com/itshedimisawi/vitro).
 
 ## Local performance checks
 

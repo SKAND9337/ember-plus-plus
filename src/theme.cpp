@@ -33,12 +33,14 @@ const PaletteRole extraRoles[]{
     {u"onAccent"_s, u"surface"_s, QColor(u"#202d4d"_s)},
     {u"primaryContainer"_s, u"raised"_s, QColor(u"#374877"_s)},
     {u"onPrimaryContainer"_s, u"text"_s, QColor(u"#dce3ff"_s)},
-    {u"secondary"_s, u"accent"_s, QColor(u"#a7d1c9"_s)},
+    {u"secondary"_s, {}, QColor(u"#a7d1c9"_s)},
     {u"secondaryContainer"_s, u"raised"_s, QColor(u"#2c4944"_s)},
     {u"onSecondaryContainer"_s, u"text"_s, QColor(u"#ccede6"_s)},
-    {u"tertiary"_s, u"accent"_s, QColor(u"#efb6c9"_s)},
+    {u"tertiary"_s, {}, QColor(u"#efb6c9"_s)},
     {u"tertiaryContainer"_s, u"raised"_s, QColor(u"#604052"_s)},
     {u"onTertiaryContainer"_s, u"text"_s, QColor(u"#ffdae8"_s)},
+    {u"hover"_s, u"tertiaryContainer"_s, QColor(u"#604052"_s)},
+    {u"onHover"_s, u"onTertiaryContainer"_s, QColor(u"#ffdae8"_s)},
 };
 
 const QVariantMap defaults = [] {
@@ -77,7 +79,7 @@ QVariantMap Theme::parse(const QByteArray &json)
     }
     for (const auto &role : extraRoles) {
         if (!object.contains(role.key)) {
-            result.insert(role.key, result.value(role.fallback));
+            result.insert(role.key, result.value(role.fallback, role.defaultColor));
             continue;
         }
         const auto hex = object.value(role.key).toString();

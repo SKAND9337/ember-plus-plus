@@ -7,8 +7,10 @@ Item {
     required property Picker picker
 
     readonly property var themeColors: picker.colors
-    readonly property int columns: 8
-    readonly property int maxSelection: 32
+    readonly property list<string> selectionGlyphs: picker.selectionGlyphs
+    readonly property int minColumns: picker.minGridColumns
+    readonly property int maxColumns: picker.maxGridColumns
+    readonly property int columns: picker.gridColumns
     readonly property var toneColors: ["#ffcd60", "#f7dbbb", "#e4b285", "#bc8154", "#9b623d", "#65412c"]
     readonly property var toneNames: [
         qsTr("Default skin tone"), qsTr("Light skin tone"), qsTr("Medium-light skin tone"),
@@ -25,35 +27,78 @@ Item {
     LiquidGlass {
         anchors.fill: parent
         surface: panel.themeColors.surface
-        primary: panel.vivid(panel.themeColors.accent)
-        secondary: panel.vivid(panel.themeColors.secondary)
-        tertiary: panel.vivid(panel.themeColors.tertiary)
+        raised: panel.themeColors.raisedHigh
+        outline: panel.themeColors.outline
+        tint: panel.vivid(panel.themeColors.tertiary)
+        tintContainer: panel.vivid(panel.themeColors.tertiaryContainer)
     }
 
     component GlassButton: Rectangle {
         id: face
-        property color fill: panel.themeColors.raised
-        property color rim: panel.themeColors.outline
-        property real opacityLevel: 0.62
-        property bool highlighted: false
-        property bool hovered: false
-        property bool pressed: false
+        property real idleOpacity: 0.63
+        property bool cursorHere: false
+        property bool chosen: false
+        property bool pointerHovered: false
+        readonly property bool showHover: pointerHovered && !cursorHere && !chosen
+        // A queued tile keeps its container under the keyboard focus ring.
+        readonly property color fill: chosen ? panel.themeColors.primaryContainer
+                                      : cursorHere ? panel.themeColors.secondaryContainer
+                                      : showHover ? panel.themeColors.hover : panel.themeColors.raised
+        readonly property color contentColor: chosen ? panel.themeColors.onPrimaryContainer
+                                              : cursorHere ? panel.themeColors.onSecondaryContainer
+                                              : showHover ? panel.themeColors.onHover : panel.themeColors.text
+        readonly property real fillOpacity: cursorHere || chosen ? 0.83 : showHover ? 0.77 : idleOpacity
 
-        border.color: Qt.alpha(rim, highlighted ? 0.65 : hovered ? 0.53 : 0.32)
+        border.width: cursorHere ? 2 : 1
+        border.color: cursorHere ? panel.themeColors.secondary
+                    : chosen ? panel.themeColors.accent
+                    : Qt.alpha(panel.themeColors.outline, showHover ? 0.65 : 0.32)
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(Qt.tint(panel.vivid(face.fill),
-                                         Qt.alpha(face.highlighted ? panel.vivid(face.rim) : panel.themeColors.text,
-                                                  face.hovered ? 0.33 : 0.21)),
-                                Math.min(1, face.opacityLevel + 0.10))
+                color: Qt.alpha(Qt.tint(face.fill, Qt.alpha(face.contentColor, 0.12)),
+                                face.fillOpacity + 0.10)
             }
             GradientStop {
                 position: 1
-                color: Qt.alpha(Qt.tint(panel.vivid(face.fill),
-                                         Qt.alpha(panel.themeColors.surface, face.pressed ? 0.34 : 0.09)),
-                                face.opacityLevel)
+                color: Qt.alpha(face.fill, face.fillOpacity)
             }
+        }
+    }
+
+    component ToneDot: Rectangle {
+        width: 16
+        height: width
+        radius: width / 2
+    }
+
+    component EmojiSizeButton: GlassButton {
+        id: sizeButton
+        required property int sizeStep
+        width: 30
+        height: 26
+        radius: 9
+        enabled: sizeStep > 0 ? panel.columns > panel.minColumns : panel.columns < panel.maxColumns
+        opacity: enabled ? 1 : 0.42
+        pointerHovered: sizePointer.containsMouse
+        Accessible.role: Accessible.Button
+        Accessible.name: sizeStep > 0 ? qsTr("Larger emoji") : qsTr("Smaller emoji")
+        Accessible.onPressAction: panel.resizeEmojiTiles(sizeStep)
+
+        Text {
+            anchors.centerIn: parent
+            text: sizeButton.sizeStep > 0 ? "+" : "−"
+            color: sizeButton.contentColor
+            font.pixelSize: 18
+            font.weight: Font.DemiBold
+        }
+
+        MouseArea {
+            id: sizePointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: panel.resizeEmojiTiles(sizeButton.sizeStep)
         }
     }
 
@@ -63,7 +108,7 @@ Item {
         grid.positionViewAtBeginning()
     }
 
-    function moveSelection(offset: int) {
+    function moveCursor(offset: int) {
         if (grid.count === 0)
             return
         if (Math.abs(offset) === columns)
@@ -73,6 +118,17 @@ Item {
         grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
     }
 
+    function resizeEmojiTiles(step: int) {
+        const next = Math.max(minColumns, Math.min(maxColumns, columns - step))
+        if (next === columns)
+            return
+        grid.cancelFlick()
+        picker.gridColumns = next
+        grid.forceLayout()
+        if (grid.currentIndex >= 0)
+            grid.positionViewAtIndex(grid.currentIndex, GridView.Contain)
+    }
+
     function pickerCopy(event: KeyEvent): bool {
         return event.key === Qt.Key_C && event.modifiers === Qt.ControlModifier
     }
@@ -80,6 +136,8 @@ Item {
     Connections {
         target: panel.picker
         function onOpening() {
+            toneMenu.visible = false
+            grid.hoveredCell = null
             search.clear()
             panel.updateResults()
             search.forceActiveFocus()
@@ -87,22 +145,48 @@ Item {
     }
 
     Rectangle {
-        id: searchField
+        id: logo
         x: 18
-        y: 16
-        width: 260
+        y: 14
+        width: 46
+        height: width
+        radius: 9
+        color: panel.themeColors.raised
+        border.color: Qt.alpha(panel.themeColors.outline, 0.45)
+
+        Image {
+            anchors.fill: parent
+            anchors.margins: 3
+            source: "qrc:/data/ember-plus-plus.png"
+            sourceSize: Qt.size(96, 96)
+            fillMode: Image.PreserveAspectFit
+        }
+    }
+
+    Rectangle {
+        id: searchField
+        readonly property bool showHover: searchPointer.hovered && !search.activeFocus
+        anchors.left: logo.right
+        anchors.leftMargin: 10
+        anchors.right: toneButton.left
+        anchors.rightMargin: 10
+        anchors.verticalCenter: logo.verticalCenter
         height: 42
         radius: 17
-        color: Qt.alpha(panel.themeColors.surface, 0.66)
-        border.color: Qt.alpha(panel.vivid(panel.themeColors.accent), search.activeFocus ? 0.63 : 0.22)
+        color: showHover ? Qt.alpha(panel.themeColors.hover, 0.77) : Qt.alpha(panel.themeColors.surface, 0.66)
+        border.width: search.activeFocus ? 2 : 1
+        border.color: search.activeFocus ? panel.themeColors.secondary : Qt.alpha(panel.themeColors.outline, 0.32)
+
+        HoverHandler { id: searchPointer }
 
         Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 12
+            anchors.left: search.left
+            anchors.right: search.right
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("Search emoji")
             visible: search.text.length === 0 && !search.inputMethodComposing
-            color: panel.themeColors.muted
+            color: searchField.showHover ? panel.themeColors.onHover : panel.themeColors.muted
+            elide: Text.ElideRight
             font.pixelSize: 15
         }
 
@@ -111,9 +195,9 @@ Item {
             objectName: "search"
             anchors.fill: parent
             anchors.leftMargin: 12
-            anchors.rightMargin: 12
+            anchors.rightMargin: clearButton.visible ? clearButton.width + 14 : 12
             verticalAlignment: TextInput.AlignVCenter
-            color: panel.themeColors.text
+            color: searchField.showHover ? panel.themeColors.onHover : panel.themeColors.text
             selectionColor: panel.themeColors.accent
             selectedTextColor: panel.themeColors.onAccent
             font.pixelSize: 15
@@ -133,15 +217,16 @@ Item {
                 } else if (event.key === Qt.Key_Escape) {
                     panel.picker.hide()
                 } else if (event.key === Qt.Key_F2) {
-                    panel.picker.tone = (panel.picker.tone + 1) % panel.toneColors.length
+                    if (!event.isAutoRepeat)
+                        toneMenu.open()
                 } else if (event.modifiers === Qt.NoModifier &&
                            (event.key === Qt.Key_Left || event.key === Qt.Key_Right ||
                             event.key === Qt.Key_Up || event.key === Qt.Key_Down)) {
                     switch (event.key) {
-                    case Qt.Key_Left: panel.moveSelection(-1); break
-                    case Qt.Key_Right: panel.moveSelection(1); break
-                    case Qt.Key_Up: panel.moveSelection(-panel.columns); break
-                    case Qt.Key_Down: panel.moveSelection(panel.columns); break
+                    case Qt.Key_Left: panel.moveCursor(-1); break
+                    case Qt.Key_Right: panel.moveCursor(1); break
+                    case Qt.Key_Up: panel.moveCursor(-panel.columns); break
+                    case Qt.Key_Down: panel.moveCursor(panel.columns); break
                     }
                 } else {
                     return
@@ -160,55 +245,189 @@ Item {
                 event.accepted = true
             }
         }
+
+        GlassButton {
+            id: clearButton
+            anchors.right: parent.right
+            anchors.rightMargin: 7
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.min(clearLabel.implicitWidth + 16, searchField.width / 2)
+            height: 26
+            radius: 9
+            visible: panel.picker.selectionCount > 0
+            pointerHovered: clearPointer.containsMouse
+            scale: clearPointer.pressed ? 0.96 : 1
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Clear %n queued emoji", "", panel.picker.selectionCount)
+            Accessible.onPressAction: panel.picker.clearSelection()
+
+            Text {
+                id: clearLabel
+                anchors.centerIn: parent
+                width: clearButton.width - 16
+                horizontalAlignment: Text.AlignHCenter
+                elide: Text.ElideRight
+                text: qsTr("%1 queued ×").arg(panel.picker.selectionCount)
+                color: clearButton.contentColor
+                font.pixelSize: 12
+            }
+
+            MouseArea {
+                id: clearPointer
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panel.picker.clearSelection()
+            }
+        }
     }
 
-    Row {
+    GlassButton {
+        id: toneButton
         anchors.right: parent.right
         anchors.rightMargin: 18
-        anchors.verticalCenter: searchField.verticalCenter
-        spacing: 4
+        anchors.verticalCenter: logo.verticalCenter
+        width: 58
+        height: searchField.height
+        radius: 17
+        pointerHovered: toneButtonPointer.containsMouse && !toneMenu.visible
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Skin tone: %1").arg(panel.toneNames[panel.picker.tone])
+        Accessible.onPressAction: toneMenu.open()
 
-        Repeater {
-            model: panel.toneColors
+        ToneDot {
+            anchors.left: parent.left
+            anchors.leftMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            color: panel.toneColors[panel.picker.tone]
+            border.color: Qt.alpha(toneButton.contentColor, 0.45)
+        }
 
-            GlassButton {
-                id: swatch
-                required property int index
-                required property string modelData
-                readonly property bool selected: panel.picker.tone === index
-                width: 25
-                height: 30
-                radius: 12
-                fill: selected ? panel.themeColors.tertiaryContainer : panel.themeColors.raised
-                rim: selected ? panel.themeColors.tertiary : panel.themeColors.outline
-                opacityLevel: selected ? 0.83 : hovered ? 0.48 : 0.30
-                highlighted: selected
-                hovered: tonePointer.containsMouse
-                pressed: tonePointer.pressed
-                Accessible.role: Accessible.Button
-                Accessible.name: panel.toneNames[index]
-                Accessible.onPressAction: selectTone()
+        Text {
+            anchors.right: parent.right
+            anchors.rightMargin: 11
+            anchors.verticalCenter: parent.verticalCenter
+            text: toneMenu.visible ? "▴" : "▾"
+            color: toneButton.contentColor
+            font.pixelSize: 16
+        }
 
-                function selectTone() {
-                    panel.picker.tone = index
-                    search.forceActiveFocus()
-                }
+        MouseArea {
+            id: toneButtonPointer
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+            onClicked: toneMenu.open()
+        }
+    }
 
-                Rectangle {
-                    anchors.centerIn: parent
-                    width: 13
-                    height: 13
-                    radius: 7
-                    color: swatch.modelData
-                    border.color: Qt.alpha(panel.themeColors.text, 0.45)
-                }
+    MouseArea {
+        anchors.fill: parent
+        visible: toneMenu.visible
+        z: 2
+        onClicked: toneMenu.dismiss()
+        onWheel: wheel => { wheel.accepted = true }
+    }
 
-                MouseArea {
-                    id: tonePointer
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: swatch.selectTone()
+    Rectangle {
+        id: toneMenu
+        property int cursorIndex: 0
+        readonly property int padding: 8
+        anchors.top: toneButton.bottom
+        anchors.topMargin: 6
+        anchors.right: toneButton.right
+        width: toneOptions.implicitWidth + 2 * padding
+        height: toneOptions.implicitHeight + 2 * padding
+        radius: 16
+        color: panel.themeColors.surface
+        border.color: panel.themeColors.outline
+        visible: false
+        z: 3
+        Accessible.role: Accessible.PopupMenu
+        Accessible.name: qsTr("Skin tone")
+
+        function open() {
+            cursorIndex = panel.picker.tone
+            visible = true
+            forceActiveFocus()
+        }
+
+        function dismiss() {
+            visible = false
+            search.forceActiveFocus()
+        }
+
+        function select(index: int) {
+            panel.picker.tone = index
+            dismiss()
+        }
+
+        Keys.onPressed: event => {
+            const count = panel.toneColors.length
+            switch (event.key) {
+            case Qt.Key_Left: cursorIndex = (cursorIndex - 1 + count) % count; break
+            case Qt.Key_Right: cursorIndex = (cursorIndex + 1) % count; break
+            case Qt.Key_Up: cursorIndex = (cursorIndex - toneOptions.columns + count) % count; break
+            case Qt.Key_Down: cursorIndex = (cursorIndex + toneOptions.columns) % count; break
+            case Qt.Key_Escape: dismiss(); break
+            case Qt.Key_F2:
+                if (!event.isAutoRepeat)
+                    dismiss()
+                break
+            default:
+                return
+            }
+            event.accepted = true
+        }
+        Keys.onReleased: event => {
+            if (event.key !== Qt.Key_Return && event.key !== Qt.Key_Enter && event.key !== Qt.Key_Space)
+                return
+            event.accepted = true
+            if (!event.isAutoRepeat)
+                select(cursorIndex)
+        }
+
+        Grid {
+            id: toneOptions
+            anchors.fill: parent
+            anchors.margins: toneMenu.padding
+            columns: 3
+            spacing: 5
+
+            Repeater {
+                model: panel.toneColors
+
+                GlassButton {
+                    id: option
+                    required property int index
+                    required property string modelData
+                    width: 58
+                    height: 48
+                    radius: 12
+                    idleOpacity: 0.30
+                    chosen: panel.picker.tone === index
+                    cursorHere: toneMenu.activeFocus && toneMenu.cursorIndex === index
+                    pointerHovered: optionPointer.containsMouse
+                    Accessible.role: Accessible.MenuItem
+                    Accessible.name: panel.toneNames[index]
+                    Accessible.checkable: true
+                    Accessible.checked: chosen
+                    Accessible.onPressAction: toneMenu.select(index)
+
+                    ToneDot {
+                        anchors.centerIn: parent
+                        width: 30
+                        color: option.modelData
+                        border.color: Qt.alpha(option.contentColor, 0.45)
+                    }
+
+                    MouseArea {
+                        id: optionPointer
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: toneMenu.select(option.index)
+                    }
                 }
             }
         }
@@ -216,13 +435,17 @@ Item {
 
     GridView {
         id: grid
+        property EmojiCell hoveredCell: null
+        readonly property real tileScale: cellWidth / 55
         objectName: "emojiGrid"
         anchors.horizontalCenter: parent.horizontalCenter
-        y: 71
+        anchors.top: parent.top
+        anchors.topMargin: 71
+        anchors.bottom: footer.top
+        anchors.bottomMargin: 4
         width: panel.columns * cellWidth
-        height: 8 * cellHeight
-        cellWidth: 55
-        cellHeight: 52
+        cellWidth: Math.floor((panel.width - 40) / panel.columns)
+        cellHeight: Math.round(52 * tileScale)
         model: panel.picker.emojis
         reuseItems: true
         clip: true
@@ -237,50 +460,43 @@ Item {
             required property int index
             required property string glyph
             required property string emojiName
-            readonly property bool selected: GridView.isCurrentItem
+            readonly property bool cursorHere: GridView.isCurrentItem && search.activeFocus
             property bool zoomed: false
             width: grid.cellWidth
             height: grid.cellHeight
-            z: zoomed ? 1 : 0
+            z: face.showHover && zoomed ? 1 : 0
             Accessible.role: Accessible.Button
             Accessible.name: emojiName
             Accessible.onPressAction: panel.picker.choose(index, false)
-            GridView.onPooled: {
+            GridView.onPooled: clearHover()
+
+            function clearHover() {
+                if (grid.hoveredCell === cell)
+                    grid.hoveredCell = null
                 hoverDelay.stop()
                 zoomed = false
             }
 
             GlassButton {
+                id: face
                 anchors.fill: parent
-                anchors.margins: 3
-                radius: 16
-                fill: cell.selected ? panel.themeColors.primaryContainer
-                                    : cell.zoomed ? panel.themeColors.raisedHigh : panel.themeColors.raised
-                rim: cell.selected ? panel.themeColors.accent : panel.themeColors.outline
-                opacityLevel: cell.selected ? 0.83 : 0.63
-                highlighted: cell.selected
-                hovered: cell.zoomed
-                pressed: pointer.pressed
-                scale: pointer.pressed ? 0.96 : cell.zoomed ? 1.07 : 1
+                anchors.margins: Math.round(3 * grid.tileScale)
+                radius: Math.round(16 * grid.tileScale)
+                cursorHere: cell.cursorHere
+                chosen: panel.selectionGlyphs.includes(cell.glyph)
+                pointerHovered: pointer.containsMouse
+                scale: pointer.pressed ? 0.96 : showHover && cell.zoomed ? 1.07 : 1
                 Behavior on scale {
                     NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.margins: 3
-                    radius: 13
-                    color: "transparent"
-                    border.color: cell.selected ? Qt.alpha(panel.themeColors.accent, 0.22) : "transparent"
                 }
 
                 Text {
                     anchors.centerIn: parent
                     text: cell.glyph
                     font.family: "Noto Color Emoji"
-                    font.pixelSize: 27
+                    font.pixelSize: Math.round(27 * grid.tileScale)
                     renderType: Text.NativeRendering
-                    color: cell.selected ? panel.themeColors.onPrimaryContainer : panel.themeColors.text
+                    color: face.contentColor
                 }
             }
 
@@ -295,10 +511,14 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onEntered: hoverDelay.start()
-                onExited: {
-                    hoverDelay.stop()
-                    cell.zoomed = false
+                onEntered: {
+                    grid.hoveredCell = cell
+                    hoverDelay.start()
+                }
+                onExited: cell.clearHover()
+                onPositionChanged: {
+                    if (containsMouse && grid.hoveredCell !== cell)
+                        grid.hoveredCell = cell
                 }
                 onClicked: mouse => {
                     grid.currentIndex = cell.index
@@ -319,62 +539,66 @@ Item {
         color: panel.themeColors.muted
     }
 
-    Text {
-        id: selectionLabel
-        x: 20
+    Item {
+        id: footer
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: 18
+        anchors.rightMargin: 18
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 14
-        width: panel.picker.selectionCount > 0 ? 380 : 190
-        elide: Text.ElideRight
-        text: panel.picker.selectionCount > 0
-              ? qsTr("%1/%2 queued · Enter inserts all").arg(panel.picker.selectionCount).arg(panel.maxSelection)
-              : ((grid.currentItem as EmojiCell)?.emojiName ?? "")
-        font.pixelSize: 12
-        color: panel.picker.selectionCount > 0 ? panel.themeColors.tertiary : panel.themeColors.accent
-    }
+        anchors.bottomMargin: 8
+        height: 26
 
-    Text {
-        anchors.right: parent.right
-        anchors.rightMargin: 20
-        anchors.verticalCenter: selectionLabel.verticalCenter
-        visible: panel.picker.selectionCount === 0
-        text: qsTr("Shift+Enter Queue    Ctrl+C Copy    F2 Tone")
-        color: panel.themeColors.muted
-        font.pixelSize: 11
-    }
-
-    GlassButton {
-        id: clearButton
-        anchors.right: parent.right
-        anchors.rightMargin: 20
-        anchors.verticalCenter: selectionLabel.verticalCenter
-        width: 58
-        height: 24
-        radius: 8
-        visible: panel.picker.selectionCount > 0
-        fill: panel.themeColors.tertiaryContainer
-        rim: panel.themeColors.tertiary
-        opacityLevel: 0.86
-        highlighted: true
-        hovered: clearPointer.containsMouse
-        pressed: clearPointer.pressed
-        Accessible.role: Accessible.Button
-        Accessible.name: qsTr("Clear selection")
-        Accessible.onPressAction: panel.picker.clearSelection()
-
-        Text {
-            anchors.centerIn: parent
-            text: qsTr("Clear")
-            color: panel.themeColors.onTertiaryContainer
-            font.pixelSize: 12
+        EmojiSizeButton {
+            id: smallerButton
+            anchors.left: parent.left
+            sizeStep: -1
         }
 
-        MouseArea {
-            id: clearPointer
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: panel.picker.clearSelection()
+        EmojiSizeButton {
+            id: largerButton
+            anchors.right: parent.right
+            sizeStep: 1
+        }
+
+        Row {
+            id: captions
+            readonly property string currentName: (grid.currentItem as EmojiCell)?.emojiName ?? ""
+            readonly property string hoveredName: toneMenu.visible ? "" : (grid.hoveredCell?.emojiName ?? "")
+            readonly property bool showBoth: currentName !== "" && hoveredName !== "" && hoveredName !== currentName
+            readonly property real availableWidth: footer.width - smallerButton.width - largerButton.width - 2 * spacing
+            readonly property real namesWidth: availableWidth - separator.implicitWidth - 2 * spacing
+            anchors.centerIn: parent
+            spacing: 8
+
+            Text {
+                id: currentLabel
+                width: Math.min(implicitWidth, captions.showBoth
+                                ? captions.namesWidth - Math.min(hoveredLabel.implicitWidth, captions.namesWidth / 2)
+                                : captions.availableWidth)
+                text: captions.currentName || captions.hoveredName
+                elide: Text.ElideRight
+                font.pixelSize: 13
+                color: panel.themeColors.text
+            }
+
+            Text {
+                id: separator
+                visible: captions.showBoth
+                text: "·"
+                font.pixelSize: 13
+                color: panel.themeColors.muted
+            }
+
+            Text {
+                id: hoveredLabel
+                visible: captions.showBoth
+                width: visible ? Math.min(implicitWidth, captions.namesWidth - currentLabel.width) : 0
+                text: captions.hoveredName
+                elide: Text.ElideRight
+                font.pixelSize: 13
+                color: panel.themeColors.muted
+            }
         }
     }
 }

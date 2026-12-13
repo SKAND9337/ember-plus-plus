@@ -66,6 +66,10 @@ qt_add_resources(${PROJECT_NAME} emoji_data
     PREFIX "/"
     FILES data/emoji.json
 )
+qt_add_resources(${PROJECT_NAME} app_icon
+    PREFIX "/"
+    FILES data/ember-plus-plus.png
+)
 
 include(GNUInstallDirs)
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

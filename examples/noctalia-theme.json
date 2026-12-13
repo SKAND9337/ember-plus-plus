@@ -14,5 +14,7 @@
   "tertiary": "{{ colors.tertiary.dark.hex }}",
   "tertiaryContainer": "{{ colors.tertiary_container.dark.hex }}",
   "onTertiaryContainer": "{{ colors.on_tertiary_container.dark.hex }}",
+  "hover": "{{ colors.hover.dark.hex }}",
+  "onHover": "{{ colors.on_hover.dark.hex }}",
   "outline": "{{ colors.outline_variant.dark.hex }}"
 }

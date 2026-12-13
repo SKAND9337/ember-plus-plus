@@ -11,9 +11,9 @@ layout(std140, binding = 0) uniform GlassUniforms {
     float pixelSize;
     vec2 panelSize;
     vec4 surfaceColor;
-    vec4 primaryColor;
-    vec4 secondaryColor;
-    vec4 tertiaryColor;
+    vec4 raisedColor;
+    vec4 tintColor;
+    vec4 tintContainerColor;
 } glass;
 
 vec2 cornerVector(vec2 point)
@@ -38,9 +38,9 @@ vec3 material(vec2 point)
 {
     vec2 uv = point / glass.panelSize + 0.5;
     vec3 color = glass.surfaceColor.rgb;
-    color = mix(color, glass.primaryColor.rgb, 0.29 * lightPool(uv, vec2(0.02, -0.04), vec2(0.76, 0.37)));
-    color = mix(color, glass.secondaryColor.rgb, 0.19 * lightPool(uv, vec2(0.96, 0.35), vec2(0.58, 0.49)));
-    color = mix(color, glass.tertiaryColor.rgb, 0.23 * lightPool(uv, vec2(0.88, 1.05), vec2(0.64, 0.42)));
+    color = mix(color, glass.tintColor.rgb, 0.29 * lightPool(uv, vec2(0.02, -0.04), vec2(0.76, 0.37)));
+    color = mix(color, glass.raisedColor.rgb, 0.19 * lightPool(uv, vec2(0.96, 0.35), vec2(0.58, 0.49)));
+    color = mix(color, glass.tintContainerColor.rgb, 0.45 * lightPool(uv, vec2(0.88, 1.05), vec2(0.64, 0.42)));
 
     // A narrow reflection in the glass gives the separate color samples an edge to bend.
     float distance = outlineDistance(point);
@@ -79,7 +79,7 @@ void main()
 
         float outline = 1.0 - smoothstep(0.0, 1.15, -distance);
         float facing = dot(normal, vec2(-0.60, -0.80));
-        vec3 glint = mix(glass.tertiaryColor.rgb, vec3(1.0), 0.7);
+        vec3 glint = mix(glass.tintColor.rgb, vec3(1.0), 0.7);
         color = mix(color, glint, outline * (0.22 + 0.52 * max(facing, 0.0)));
     } else {
         color = material(point);

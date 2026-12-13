@@ -13,8 +13,28 @@ using namespace std::chrono_literals;
 
 namespace {
 constexpr qsizetype requestSize = 4;
+constexpr auto instanceTimeout = 4s;
 
-enum class Reply { Accepted, Missing, Rejected, Failed };
+enum class Reply { Accepted, Missing, Rejected, Disconnected, Failed };
+
+qint64 lockOwner(const QLockFile &lock)
+{
+    qint64 pid = 0;
+    return lock.getLockInfo(&pid, nullptr, nullptr) ? pid : 0;
+}
+
+bool waitForExit(const QLockFile &lock, qint64 originalOwner = 0)
+{
+    QDeadlineTimer deadline(instanceTimeout);
+    while (const auto pid = lockOwner(lock)) {
+        if (originalOwner && pid != originalOwner)
+            break;
+        if (deadline.hasExpired())
+            return false;
+        QThread::msleep(25);
+    }
+    return true;
+}
 
 Reply sendRequest(const QString &path, const QByteArray &message)
 {
@@ -28,11 +48,11 @@ Reply sendRequest(const QString &path, const QByteArray &message)
         return Reply::Failed;
     }
 
-    if (socket.write(message) != message.size())
-        return Reply::Failed;
-    if (socket.bytesToWrite() && !socket.waitForBytesWritten(1000))
-        return Reply::Failed;
-    if (!socket.bytesAvailable() && !socket.waitForReadyRead(1000)) {
+    if (socket.write(message) != message.size()
+        || (socket.bytesToWrite() && !socket.waitForBytesWritten(1000))
+        || (!socket.bytesAvailable() && !socket.waitForReadyRead(1000))) {
+        if (socket.state() == QLocalSocket::UnconnectedState)
+            return Reply::Disconnected;
         qWarning("The running picker did not acknowledge the request.");
         return Reply::Failed;
     }
@@ -88,13 +108,24 @@ int sendToInstance(const QString &path, Overrides overrides, bool quit)
     if (overrides.shortcut)
         request[2] = char(*overrides.shortcut);
 
+    const QLockFile lock(path + u".lock"_s);
+    const auto quittingPid = quit ? lockOwner(lock) : 0;
     Reply reply = sendRequest(path, request);
+    if (reply == Reply::Accepted && quittingPid && !waitForExit(lock, quittingPid)) {
+        qWarning("The picker acknowledged quit but is still shutting down.");
+        return 1;
+    }
+
+    // An older resident can acknowledge quit while its socket still accepts connections.
+    if (reply == Reply::Disconnected && !quit && waitForExit(lock))
+        reply = Reply::Missing;
+
     if (reply == Reply::Missing && !quit) {
         if (!QProcess::startDetached(QCoreApplication::applicationFilePath(), {})) {
             qWarning("Could not start the picker.");
             return 1;
         }
-        QDeadlineTimer deadline(4s);
+        QDeadlineTimer deadline(instanceTimeout);
         do {
             QThread::msleep(25);
             reply = sendRequest(path, request);
@@ -104,6 +135,8 @@ int sendToInstance(const QString &path, Overrides overrides, bool quit)
         qWarning("No picker is listening on this Wayland display.");
     if (reply == Reply::Rejected)
         qWarning("Picker is busy. Try again after insertion finishes.");
+    if (reply == Reply::Disconnected)
+        qWarning("The running picker disconnected before acknowledging the request.");
     return reply == Reply::Accepted ? 0 : 1;
 }
 

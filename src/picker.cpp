@@ -142,6 +142,14 @@ void Picker::setTone(int value)
     }
 }
 
+void Picker::setGridColumns(int value)
+{
+    if (m_history.setGridColumns(value)) {
+        saveHistory();
+        emit gridColumnsChanged();
+    }
+}
+
 void Picker::filter(const QString &query)
 {
     QElapsedTimer timer;
@@ -159,6 +167,15 @@ void Picker::addToSelection(int index)
         return;
     m_selection.append(Pick{emoji->id, emoji->glyph(tone())});
     emit selectionChanged();
+}
+
+QStringList Picker::selectionGlyphs() const
+{
+    QStringList glyphs;
+    glyphs.reserve(m_selection.size());
+    for (const auto &pick : m_selection)
+        glyphs.append(pick.glyph);
+    return glyphs;
 }
 
 void Picker::clearSelection()
