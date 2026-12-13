@@ -2,7 +2,7 @@
 autostart = ["emoji-picker"]
 
 [keybinds]
-"Mod+Period" = { action = "spawn emoji-picker --toggle", repeat = false }
+"Mod+Period" = { action = "spawn emoji-picker --toggle --method=paste", repeat = false }
 
 [[layer_rule]]
 match.namespace = "^emoji-picker$"

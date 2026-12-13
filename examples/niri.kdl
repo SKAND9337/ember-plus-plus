@@ -1,7 +1,7 @@
 spawn-at-startup "emoji-picker"
 
 binds {
-    Mod+Period { spawn "emoji-picker" "--toggle"; }
+    Mod+Period { spawn "emoji-picker" "--toggle" "--method=paste"; }
 }
 
 layer-rule {

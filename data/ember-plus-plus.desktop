@@ -4,7 +4,7 @@ Name=Ember++
 Comment=Search and insert emoji
 Exec=emoji-picker --toggle --method=paste
 TryExec=emoji-picker
-Icon=ember-plus-plus
+Icon=ember-plus-plus.png
 Terminal=false
 Categories=Utility;
 Keywords=emoji;emoticon;symbol;
