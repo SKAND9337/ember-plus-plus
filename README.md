@@ -1,4 +1,4 @@
-<img width="175" height="175" alt="ember-plus-plus (1)" src="https://github.com/user-attachments/assets/4d3b038d-3d92-4e57-b76a-e9d91443301b" />
+<img width="135" height="135" alt="ember-plus-plus-small" src="https://github.com/user-attachments/assets/d11b2649-555f-4215-b0ed-e4d506555f82" />
 
 # Ember++
 
