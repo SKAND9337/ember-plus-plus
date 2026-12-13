@@ -1,0 +1,11 @@
+[general]
+autostart = ["emoji-picker"]
+
+[keybinds]
+"Mod+Period" = { action = "spawn emoji-picker --toggle", repeat = false }
+
+[[layer_rule]]
+match.namespace = "^emoji-picker$"
+blur = true
+blur_optimized = false
+blur_ignore_alpha = 0.4

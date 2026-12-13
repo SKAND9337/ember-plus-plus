@@ -1,0 +1,18 @@
+{
+  "surface": "{{ colors.surface.dark.hex }}",
+  "raised": "{{ colors.surface_container.dark.hex }}",
+  "raisedHigh": "{{ colors.surface_container_high.dark.hex }}",
+  "text": "{{ colors.on_surface.dark.hex }}",
+  "muted": "{{ colors.on_surface_variant.dark.hex }}",
+  "accent": "{{ colors.primary.dark.hex }}",
+  "onAccent": "{{ colors.on_primary.dark.hex }}",
+  "primaryContainer": "{{ colors.primary_container.dark.hex }}",
+  "onPrimaryContainer": "{{ colors.on_primary_container.dark.hex }}",
+  "secondary": "{{ colors.secondary.dark.hex }}",
+  "secondaryContainer": "{{ colors.secondary_container.dark.hex }}",
+  "onSecondaryContainer": "{{ colors.on_secondary_container.dark.hex }}",
+  "tertiary": "{{ colors.tertiary.dark.hex }}",
+  "tertiaryContainer": "{{ colors.tertiary_container.dark.hex }}",
+  "onTertiaryContainer": "{{ colors.on_tertiary_container.dark.hex }}",
+  "outline": "{{ colors.outline_variant.dark.hex }}"
+}

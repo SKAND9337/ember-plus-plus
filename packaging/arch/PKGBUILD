@@ -1,0 +1,23 @@
+pkgname=emoji-picker
+pkgver=0.2.0
+pkgrel=7
+pkgdesc="A Wayland emoji picker with an offline catalog"
+arch=('x86_64')
+license=('LicenseRef-Unspecified' 'MIT')
+depends=('gcc-libs' 'glibc' 'layer-shell-qt' 'noto-fonts-emoji' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'wayland' 'wl-clipboard' 'wtype')
+makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-shadertools')
+
+build() {
+    cmake -S "$startdir/../.." -B "$srcdir/build" -G Ninja \
+        -DCMAKE_BUILD_TYPE=None \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "$srcdir/build"
+}
+
+check() {
+    ctest --test-dir "$srcdir/build" --output-on-failure
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+}

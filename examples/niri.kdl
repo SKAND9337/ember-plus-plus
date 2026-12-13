@@ -1,0 +1,14 @@
+spawn-at-startup "emoji-picker"
+
+binds {
+    Mod+Period { spawn "emoji-picker" "--toggle"; }
+}
+
+layer-rule {
+    match namespace="^emoji-picker$"
+    geometry-corner-radius 28
+    background-effect {
+        blur true
+        xray false
+    }
+}

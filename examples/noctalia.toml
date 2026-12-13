@@ -1,0 +1,3 @@
+[theme.templates.user.emoji_picker]
+input_path = "$XDG_CONFIG_HOME/noctalia/templates/emoji-picker.json"
+output_path = "$XDG_CONFIG_HOME/emoji-picker/theme.json"

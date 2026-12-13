@@ -1,0 +1,67 @@
+# Ember++
+
+Ember++ is a native Qt Quick emoji picker for Wayland. Its command and Arch package remain `emoji-picker` for easy renaming and existing keybind compatibility. The English Emojibase catalog is built into the executable. The picker hides emoji that the installed Noto Color Emoji font cannot shape as a single glyph.
+
+## Build or package on Arch
+
+From the project directory, install the dependencies and build with the release preset.
+
+```sh
+sudo pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-shadertools layer-shell-qt wayland wtype wl-clipboard noto-fonts-emoji
+cmake --preset release
+cmake --build --preset release
+ctest --test-dir build/release --output-on-failure
+./build/release/emoji-picker --toggle
+```
+
+Run `(cd packaging/arch && makepkg -si)` from this checkout to build and install the native package. The PKGBUILD uses the local source tree. The `debug` CMake preset enables AddressSanitizer and UndefinedBehaviorSanitizer.
+
+## Use
+
+Bind `emoji-picker --toggle` to a compositor shortcut. It starts the resident picker as needed. Use `emoji-picker` at session startup to preload it and `emoji-picker --quit` to stop it.
+
+| Key | Action |
+| --- | --- |
+| Typing | Search the emoji catalog |
+| Arrows | Move through results |
+| F2 | Cycle skin tones |
+| Enter | Insert the current emoji or the queued batch |
+| Shift+Enter / Shift+click | Add to the batch, up to 32 emoji |
+| Ctrl+C | Copy the selected emoji or queued batch |
+| Esc | Close |
+
+Click a tile to insert or click a tone swatch to change the preferred skin tone. Queued emoji preserve the tone they had when added. Recent and frequently used emoji appear first when the search is empty. History includes copy-only selections. The tone and history are stored in `${XDG_STATE_HOME:-$HOME/.local/state}/emoji-picker/history.json`.
+
+### Insertion
+
+Clipboard paste with Ctrl+V is the default. The Umbriel spike confirmed paste in Kitty, VS Code, and Discord. Direct typing produced missing glyphs in VS Code and Discord.
+
+- `emoji-picker --toggle --method=type` tries direct typing and falls back to clipboard paste on a failed start or nonzero exit.
+- `emoji-picker --toggle --method=paste --paste-shortcut=ctrl-shift-v` uses Ctrl+Shift+V. Other shortcut values are `ctrl-v` and `shift-insert`.
+- `emoji-picker --toggle --method=copy` leaves the emoji on the clipboard for manual pasting.
+
+Options passed to a resident launch set its defaults. Options passed with `--toggle` apply to that opening. Paste replaces the regular clipboard. A zero exit code from `wtype` cannot confirm delivery, so use paste if an app drops or corrupts text. The compositor must expose the virtual keyboard protocol for typing and synthetic paste. Copy only remains available when the clipboard works without it.
+
+## Compositor configuration
+
+Merge the examples into the existing compositor config. Replace any existing binding for the same chord and append the command to an existing autostart list where applicable.
+
+- [Umbriel](examples/umbriel.toml) uses the stable `emoji-picker` layer namespace with compositor blur. Add the entries to the matching tables. [Umbriel keybinds and layer rules](https://docs.noctalia.dev/umbriel/keybinds/).
+- [Hyprland](examples/hyprland.lua) uses Lua bindings, startup, and layer rules. [Hyprland layer rules](https://wiki.hypr.land/configuring/core/rules/layer-rules/).
+- [Niri](examples/niri.kdl) includes a layer rule and startup command. Add the bind inside your existing `binds` block. [Niri layer rules](https://niri-wm.github.io/niri/Configuration:-Layer-Rules.html).
+
+## Noctalia v5
+
+Copy [the template](examples/noctalia-theme.json) to `${XDG_CONFIG_HOME:-$HOME/.config}/noctalia/templates/emoji-picker.json`. Copy [the user template entry](examples/noctalia.toml) to a TOML file under that same Noctalia config directory, such as `emoji-picker.toml`. Noctalia renders its dark palette roles into `~/.config/emoji-picker/theme.json` by default. The glass uses primary, secondary, and tertiary colors from Noctalia. Primary marks search and selection, and tertiary marks tone and batch controls. The resident reloads the rendered file after updates or atomic replacement and uses its built-in colors if the file is missing or invalid. [Noctalia template reference](https://docs.noctalia.dev/noctalia/theming/templates/).
+
+The picker draws a palette-tinted glass surface with chromatic dispersion on its curved rim. Desktop blur is supplied by the compositor. Qt Quick's software backend uses a static tinted gradient. Visual references are [Liquid Glass Music Player](https://liquidglassdesign.com/gallery/liquid-glass-music-player) and [Vitro](https://github.com/itshedimisawi/vitro).
+
+## Local performance checks
+
+```sh
+QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='emoji-picker.timing.info=true' emoji-picker
+```
+
+Start that command after stopping any existing resident. Toggle from a keybind and read the time from resident handling to its first submitted frame. Compositor presentation adds its own latency. The same logging rule reports synchronous search update times. With the picker hidden, use `ps -C emoji-picker -o pid,rss,%cpu` for resident RSS and `top -p PID` for interval CPU.
+
+The dataset provenance and license are under [data/](data/README.md).
