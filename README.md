@@ -1,5 +1,5 @@
 # Ember++
-<img width="512" height="512" alt="ember-plus-plus" src="https://github.com/user-attachments/assets/199bb96b-65ed-4a87-8d55-37e29812243c" />
+<img width="175" height="175" alt="ember-plus-plus (1)" src="https://github.com/user-attachments/assets/4d3b038d-3d92-4e57-b76a-e9d91443301b" />
 
 Ember++ is a native Qt Quick emoji picker for Wayland. Its command and Arch package are `emberpp`. Existing history and theme files stay under `emoji-picker` so upgrades keep your recents, skin tone, and Noctalia palette. The English Emojibase catalog is built into the executable. The picker hides emoji that the installed Noto Color Emoji font cannot shape as a single glyph.
 
