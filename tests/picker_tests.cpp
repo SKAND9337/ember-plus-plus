@@ -139,7 +139,8 @@ void PickerTests::parseTheme()
     const auto defaults = Theme::parse({});
     const auto legacy = Theme::parse(palette("#97B7FF"));
     QCOMPARE(legacy.value(u"accent"_s).value<QColor>(), QColor(u"#97b7ff"_s));
-    QCOMPARE(legacy.value(u"secondary"_s), legacy.value(u"accent"_s));
+    QCOMPARE(legacy.value(u"secondary"_s), defaults.value(u"secondary"_s));
+    QVERIFY(legacy.value(u"secondary"_s) != legacy.value(u"accent"_s));
     QCOMPARE(legacy.value(u"tertiaryContainer"_s), legacy.value(u"raised"_s));
     const auto withContainers = palette("#97B7FF").chopped(1)
                                 + R"(,"secondaryContainer":"#334455","tertiary":"#ffccee"})";
