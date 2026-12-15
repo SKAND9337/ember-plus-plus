@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20)
 
 project(emberpp
-    VERSION 0.2.0
+    VERSION 0.3.0
     DESCRIPTION "Ember++ Wayland emoji picker"
     LANGUAGES CXX
 )

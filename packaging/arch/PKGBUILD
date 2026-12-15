@@ -1,5 +1,5 @@
 pkgname=emberpp
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Ember++, a Wayland emoji picker with an offline catalog"
 arch=('x86_64')
