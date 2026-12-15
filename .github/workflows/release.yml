@@ -126,7 +126,7 @@ jobs:
             build-essential \
             cmake \
             fonts-noto-color-emoji \
-            jq \
+            grim \
             libharfbuzz-dev \
             liblayershellqtinterface-dev \
             libwayland-dev \
