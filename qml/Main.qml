@@ -437,7 +437,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
         anchors.topMargin: 71
-        anchors.bottom: footer.top
+        anchors.bottom: footerBar.top
         anchors.bottomMargin: 4
         width: panel.columns * cellWidth
         cellWidth: Math.floor((panel.width - 40) / panel.columns)
@@ -538,7 +538,7 @@ Item {
     }
 
     Item {
-        id: footer
+        id: footerBar
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: 18
@@ -564,7 +564,7 @@ Item {
             readonly property string currentName: (grid.currentItem as EmojiCell)?.emojiName ?? ""
             readonly property string hoveredName: toneMenu.visible ? "" : (grid.hoveredCell?.emojiName ?? "")
             readonly property bool showBoth: currentName !== "" && hoveredName !== "" && hoveredName !== currentName
-            readonly property real availableWidth: footer.width - smallerButton.width - largerButton.width - 2 * spacing
+            readonly property real availableWidth: footerBar.width - smallerButton.width - largerButton.width - 2 * spacing
             readonly property real namesWidth: availableWidth - separator.implicitWidth - 2 * spacing
             anchors.centerIn: parent
             spacing: 8
