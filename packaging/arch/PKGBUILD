@@ -6,8 +6,8 @@ arch=('x86_64')
 license=('LicenseRef-Unspecified' 'MIT')
 conflicts=('emoji-picker')
 replaces=('emoji-picker')
-depends=('gcc-libs' 'glibc' 'layer-shell-qt' 'noto-fonts-emoji' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'wayland' 'wl-clipboard' 'wtype')
-makedepends=('cmake' 'ninja' 'pkgconf' 'qt6-shadertools')
+depends=('gcc-libs' 'glibc' 'harfbuzz' 'layer-shell-qt' 'noto-fonts-emoji' 'qt6-base>=6.8' 'qt6-declarative>=6.8' 'wayland' 'wl-clipboard' 'wtype')
+makedepends=('cmake' 'ninja' 'pkgconf')
 
 build() {
     cmake -S "$startdir/../.." -B "$srcdir/build" -G Ninja \

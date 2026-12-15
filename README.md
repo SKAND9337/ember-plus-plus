@@ -17,7 +17,7 @@ The release build runs on Ubuntu 26.04 and is checked on Ubuntu 26.04 and Fedora
 From the project directory, install the dependencies and build with the release preset.
 
 ```sh
-sudo pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative qt6-shadertools layer-shell-qt wayland wtype wl-clipboard noto-fonts-emoji
+sudo pacman -S --needed base-devel cmake ninja pkgconf qt6-base qt6-declarative harfbuzz layer-shell-qt wayland wtype wl-clipboard noto-fonts-emoji
 cmake --preset release
 cmake --build --preset release
 ctest --test-dir build/release --output-on-failure
@@ -34,8 +34,8 @@ Ubuntu 26.04:
 
 ```sh
 sudo apt install build-essential cmake ninja-build pkg-config \
-  liblayershellqtinterface-dev libwayland-dev wayland-protocols \
-  qt6-base-dev qt6-declarative-dev qt6-shadertools-dev qt6-wayland-dev
+  libharfbuzz-dev liblayershellqtinterface-dev libwayland-dev wayland-protocols \
+  qt6-base-dev qt6-declarative-dev qt6-wayland-dev
 sudo apt install wtype wl-clipboard fonts-noto-color-emoji
 ```
 
@@ -43,8 +43,8 @@ Fedora 45:
 
 ```sh
 sudo dnf install gcc-c++ cmake ninja-build pkgconf-pkg-config \
-  layer-shell-qt-devel wayland-devel wayland-protocols-devel \
-  qt6-qtbase-devel qt6-qtdeclarative-devel qt6-qtshadertools-devel \
+  harfbuzz-devel layer-shell-qt-devel wayland-devel wayland-protocols-devel \
+  qt6-qtbase-devel qt6-qtdeclarative-devel \
   qt6-qtwayland-devel
 sudo dnf install wtype wl-clipboard google-noto-color-emoji-fonts
 ```
@@ -83,7 +83,7 @@ Options passed to a resident launch set its defaults. Options passed with `--tog
 
 Merge the examples into the existing compositor config. Replace any existing binding for the same chord and append the command to an existing autostart list where applicable.
 
-- [Umbriel](examples/umbriel.toml) uses the `emberpp` layer namespace. Its rule uses live blur for the windows behind the picker and an alpha cutoff of `0.4` to mask the transparent corners. The glass interior has an alpha of about `0.48`, so a cutoff of `1.0` skips it. [Umbriel layer rules](https://docs.noctalia.dev/umbriel/layer-rules/).
+- [Umbriel](examples/umbriel.toml) uses the `emberpp` layer namespace. Its rule uses live blur for the windows behind the picker and an alpha cutoff of `0.4` to mask the transparent corners. The pane has an alpha of `0.65`, so a cutoff of `1.0` skips it. [Umbriel layer rules](https://docs.noctalia.dev/umbriel/layer-rules/).
 - [Hyprland](examples/hyprland.lua) uses Lua bindings, startup, and layer rules. [Hyprland layer rules](https://wiki.hypr.land/configuring/core/rules/layer-rules/).
 - [Niri](examples/niri.kdl) includes a layer rule and startup command. Add the bind inside your existing `binds` block. [Niri layer rules](https://niri-wm.github.io/niri/Configuration:-Layer-Rules.html).
 
@@ -93,7 +93,7 @@ Copy [the template](examples/noctalia-theme.json) to `${XDG_CONFIG_HOME:-$HOME/.
 
 The applied skin tone and queued emoji use the primary container. The search field and the result under the arrow key cursor use a secondary focus ring. A focused result uses the secondary container unless it is already queued, in which case the ring sits over its primary container. Only controls without a focus or chosen state show the hover color. [Noctalia state color guidelines](https://github.com/noctalia-dev/noctalia/blob/main/CONTRIBUTING.md#state-colors).
 
-The picker draws its glass from the surface and tertiary palette roles, with chromatic dispersion on its curved rim. Desktop blur is supplied by the compositor. Qt Quick's software backend uses a static tinted gradient. Visual references are [Liquid Glass Music Player](https://liquidglassdesign.com/gallery/liquid-glass-music-player) and [Vitro](https://github.com/itshedimisawi/vitro).
+The pane is the palette's surface color at 65% opacity with a thin light border. The compositor supplies all of the blur behind it.
 
 ## Local performance checks
 
@@ -102,5 +102,7 @@ QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES='emberpp.timing.info=true' emberpp
 ```
 
 Start that command after stopping any existing resident. Toggle from a keybind and read the time from resident handling to its first submitted frame. Compositor presentation adds its own latency. The same logging rule reports synchronous search update times. With the picker hidden, use `ps -C emberpp -o pid,rss,%cpu` for resident RSS and `top -p PID` for interval CPU.
+
+The picker draws with Qt Quick's software renderer. Loading the GPU drivers took the resident from about 80 MiB to about 200 MiB of RSS on a machine with Mesa and NVIDIA installed. Set `QSG_RHI_BACKEND=opengl` to use the GPU anyway.
 
 The dataset provenance and license are under [data/](data/README.md).

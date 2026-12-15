@@ -23,13 +23,13 @@ jobs:
             build-essential \
             cmake \
             desktop-file-utils \
+            libharfbuzz-dev \
             liblayershellqtinterface-dev \
             libwayland-dev \
             ninja-build \
             pkg-config \
             qt6-base-dev \
             qt6-declarative-dev \
-            qt6-shadertools-dev \
             qt6-wayland \
             qt6-wayland-dev \
             wayland-protocols \
@@ -54,12 +54,12 @@ jobs:
           dnf install -y \
             cmake \
             gcc-c++ \
+            harfbuzz-devel \
             layer-shell-qt-devel \
             ninja-build \
             pkgconf-pkg-config \
             qt6-qtbase-devel \
             qt6-qtdeclarative-devel \
-            qt6-qtshadertools-devel \
             qt6-qtwayland-devel \
             wayland-devel \
             wayland-protocols-devel \
@@ -86,13 +86,13 @@ jobs:
           sudo apt-get install -y \
             build-essential \
             cmake \
+            libharfbuzz-dev \
             liblayershellqtinterface-dev \
             libwayland-dev \
             ninja-build \
             pkg-config \
             qt6-base-dev \
             qt6-declarative-dev \
-            qt6-shadertools-dev \
             qt6-wayland \
             qt6-wayland-dev \
             wayland-protocols

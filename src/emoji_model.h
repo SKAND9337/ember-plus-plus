@@ -12,7 +12,7 @@ struct Emoji {
     QString id;
     QString name;
     QString foldedName;
-    QStringList keywords;
+    QString keywords; // Case folded, one per line.
     std::array<QString, History::maxTone + 1> glyphs;
 
     const QString &glyph(int tone) const;

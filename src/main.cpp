@@ -3,6 +3,7 @@
 
 #include <QCommandLineParser>
 #include <QGuiApplication>
+#include <QQuickWindow>
 
 #include <algorithm>
 #include <span>
@@ -76,6 +77,15 @@ int run(bool client)
     }
     app->setQuitOnLastWindowClosed(false);
     QQuickWindow::setDefaultAlphaBuffer(true);
+    // A GPU backend maps every installed OpenGL driver into this resident process, roughly
+    // 100 MiB for a small panel that is usually hidden.
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_BACKEND") && qEnvironmentVariableIsEmpty("QSG_RHI_BACKEND")) {
+        QQuickWindow::setGraphicsApi(QSGRendererInterface::Software);
+        // The platform plugins are loaded by now and the software renderer needs no others. Without this,
+        // decoding the logo or checking whether the clipboard can be pasted loads every image plugin,
+        // which can bring in Qt Widgets and dozens of codecs. Qt Gui reads PNG without a plugin.
+        QCoreApplication::setLibraryPaths({});
+    }
     const auto defaults = overrides.applyTo();
 
     InstanceServer server(path);
