@@ -20,17 +20,12 @@ Item {
     width: 480
     height: 525
 
-    function vivid(color: color): color {
-        return Qt.hsla(color.hslHue, Math.min(1, color.hslSaturation * 1.35), color.hslLightness, 1)
-    }
-
-    LiquidGlass {
+    // The compositor blurs the desktop behind this translucent surface.
+    Rectangle {
         anchors.fill: parent
-        surface: panel.themeColors.surface
-        raised: panel.themeColors.raisedHigh
-        outline: panel.themeColors.outline
-        tint: panel.vivid(panel.themeColors.tertiary)
-        tintContainer: panel.vivid(panel.themeColors.tertiaryContainer)
+        radius: 28
+        color: Qt.alpha(panel.themeColors.surface, 0.65)
+        border.color: Qt.rgba(1, 1, 1, 0.15)
     }
 
     component GlassButton: Rectangle {
@@ -158,7 +153,8 @@ Item {
             anchors.fill: parent
             anchors.margins: 3
             source: "qrc:/data/ember-plus-plus.png"
-            sourceSize: Qt.size(96, 96)
+            sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio),
+                                Math.ceil(height * Screen.devicePixelRatio))
             fillMode: Image.PreserveAspectFit
         }
     }
@@ -256,7 +252,6 @@ Item {
             radius: 9
             visible: panel.picker.selectionCount > 0
             pointerHovered: clearPointer.containsMouse
-            scale: clearPointer.pressed ? 0.96 : 1
             Accessible.role: Accessible.Button
             Accessible.name: qsTr("Clear %n queued emoji", "", panel.picker.selectionCount)
             Accessible.onPressAction: panel.picker.clearSelection()
@@ -264,6 +259,7 @@ Item {
             Text {
                 id: clearLabel
                 anchors.centerIn: parent
+                scale: clearPointer.pressed ? 0.96 : 1
                 width: clearButton.width - 16
                 horizontalAlignment: Text.AlignHCenter
                 elide: Text.ElideRight
@@ -479,19 +475,21 @@ Item {
 
             GlassButton {
                 id: face
+                // The software renderer does not antialias scaled rounded corners, so resize the tile.
+                property real zoom: pointer.pressed ? 0.96 : showHover && cell.zoomed ? 1.07 : 1
                 anchors.fill: parent
-                anchors.margins: Math.round(3 * grid.tileScale)
+                anchors.margins: Math.round(3 * grid.tileScale - cell.width * (zoom - 1) / 2)
                 radius: Math.round(16 * grid.tileScale)
                 cursorHere: cell.cursorHere
                 chosen: panel.selectionGlyphs.includes(cell.glyph)
                 pointerHovered: pointer.containsMouse
-                scale: pointer.pressed ? 0.96 : showHover && cell.zoomed ? 1.07 : 1
-                Behavior on scale {
+                Behavior on zoom {
                     NumberAnimation { duration: 70; easing.type: Easing.OutQuad }
                 }
 
                 Text {
                     anchors.centerIn: parent
+                    scale: face.zoom
                     text: cell.glyph
                     font.family: "Noto Color Emoji"
                     font.pixelSize: Math.round(27 * grid.tileScale)

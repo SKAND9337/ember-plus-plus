@@ -10,16 +10,18 @@ set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick Qml Network ShaderTools)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Gui Quick Qml Network)
 find_package(LayerShellQt 6.6 REQUIRED)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(Wayland REQUIRED IMPORTED_TARGET wayland-client)
+pkg_check_modules(HarfBuzz REQUIRED IMPORTED_TARGET harfbuzz)
 qt_standard_project_setup(REQUIRES 6.8)
 
 option(EMBERPP_SANITIZE "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 
 set(SOURCES
     src/main.cpp
+    src/emoji_font.cpp
     src/emoji_model.cpp
     src/history.cpp
     src/insertion.cpp
@@ -28,6 +30,7 @@ set(SOURCES
     src/theme.cpp
 )
 set(HEADERS
+    src/emoji_font.h
     src/emoji_model.h
     src/history.h
     src/insertion.h
@@ -45,7 +48,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra -Wpedantic)
 target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt6::Core Qt6::Gui Qt6::Quick Qt6::Qml Qt6::Network
-    LayerShellQt::Interface PkgConfig::Wayland
+    LayerShellQt::Interface PkgConfig::HarfBuzz PkgConfig::Wayland
 )
 
 if(EMBERPP_SANITIZE)
@@ -56,12 +59,10 @@ if(EMBERPP_SANITIZE)
 endif()
 
 set_source_files_properties(qml/Main.qml PROPERTIES QT_RESOURCE_ALIAS Main.qml)
-set_source_files_properties(qml/LiquidGlass.qml PROPERTIES QT_RESOURCE_ALIAS LiquidGlass.qml)
 qt_add_qml_module(${PROJECT_NAME}
     URI EmojiPicker
-    QML_FILES qml/Main.qml qml/LiquidGlass.qml
+    QML_FILES qml/Main.qml
 )
-qt_add_shaders(${PROJECT_NAME} liquid_glass PREFIX "/" FILES shaders/liquid-glass.frag)
 qt_add_resources(${PROJECT_NAME} emoji_data
     PREFIX "/"
     FILES data/emoji.json

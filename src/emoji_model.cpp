@@ -23,11 +23,7 @@ int Emoji::score(QStringView query) const
         return 3;
     if (foldedName.contains(query))
         return 2;
-    for (const auto &keyword : keywords) {
-        if (keyword.contains(query))
-            return 1;
-    }
-    return 0;
+    return keywords.contains(query) ? 1 : 0;
 }
 
 bool EmojiModel::load(const QByteArray &json, const std::function<bool(const QString &)> &supports)
@@ -52,9 +48,11 @@ bool EmojiModel::load(const QByteArray &json, const std::function<bool(const QSt
             || group < 0 || group == 2 || group > 9 || !supports(emoji.glyphs[0]))
             continue;
 
+        QStringList keywords;
         const auto tags = object.value(u"tags"_s).toArray();
         for (const auto &tag : tags)
-            emoji.keywords.append(tag.toString().toCaseFolded());
+            keywords.append(tag.toString().toCaseFolded());
+        emoji.keywords = keywords.join(u'\n');
         const auto skins = object.value(u"skins"_s).toObject();
         for (int tone = 1; tone <= History::maxTone; ++tone) {
             const auto glyph = skins.value(QString::number(tone)).toString();

@@ -1,15 +1,20 @@
 #include "picker.h"
 
+#include "emoji_font.h"
+
 #include <LayerShellQt/Window>
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
 #include <QStandardPaths>
-#include <QTextLayout>
 #include <QWheelEvent>
 #include <QLoggingCategory>
 
 #include <cerrno>
+
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
 
 using namespace Qt::StringLiterals;
 using namespace std::chrono_literals;
@@ -27,17 +32,6 @@ QString historyPath()
 {
     const auto location = QStandardPaths::writableLocation(QStandardPaths::StateLocation);
     return QDir(location).filePath(u"history.json"_s);
-}
-
-bool hasSingleEmojiGlyph(const QString &text, const QFont &font)
-{
-    QTextLayout layout(text, font);
-    layout.beginLayout();
-    layout.createLine();
-    layout.endLayout();
-    const auto runs = layout.glyphRuns(0, -1, QTextLayout::RetrieveGlyphIndexes);
-    return runs.size() == 1 && runs.front().rawFont().familyName() == font.family()
-        && runs.front().glyphIndexes().size() == 1 && runs.front().glyphIndexes().front() != 0;
 }
 }
 
@@ -114,12 +108,10 @@ Picker::Picker(wl_display &display)
 bool Picker::load()
 {
     QFile dataset(u":/data/emoji.json"_s);
-    QFont emojiFont(u"Noto Color Emoji"_s);
-    emojiFont.setPixelSize(32);
-    emojiFont.setStyleStrategy(QFont::NoFontMerging);
+    const EmojiFont font(u"Noto Color Emoji"_s);
     if (!dataset.open(QIODevice::ReadOnly)
-        || !m_model.load(dataset.readAll(), [&emojiFont](const QString &glyph) {
-            return hasSingleEmojiGlyph(glyph, emojiFont);
+        || !m_model.load(dataset.readAll(), [&font](const QString &glyph) {
+            return font.hasSingleGlyph(glyph);
         })) {
         qWarning("Could not load emoji data for Noto Color Emoji. Check the noto-fonts-emoji package.");
         return false;
@@ -130,6 +122,10 @@ bool Picker::load()
     qCInfo(pickerTiming) << "Emoji available in the installed font:" << m_model.rowCount();
     m_view.setInitialProperties({{u"picker"_s, QVariant::fromValue(this)}});
     m_view.loadFromModule(u"EmojiPicker"_s, u"Main"_s);
+#ifdef __GLIBC__
+    // Parsing the catalog leaves freed pages behind that a resident process would hold forever.
+    malloc_trim(0);
+#endif
     return m_view.status() == QQuickView::Ready;
 }
 
